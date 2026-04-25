@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoPhoto — Custom Map Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+:root {
+  --bg: #0a0c10;
+  --surface: #12151c;
+  --surface2: #1a1e28;
+  --surface3: #222736;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --gold: #f0c040;
+  --gold2: #d4a520;
+  --cyan: #38bdf8;
+  --green: #4ade80;
+  --red: #f87171;
+  --text: #eef0f4;
+  --muted: #5a6278;
+  --muted2: #8090a8;
+  --r: 10px;
+  --rl: 14px;
+}
+ 
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+ 
+/* ─── SCREENS ─────────────────────────────── */
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; }
+ 
+/* ─── LANDING ─────────────────────────────── */
+#landing {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  padding: 2rem;
+}
+ 
+#landing::before {
+  content: '';
+  position: absolute;
+  width: 700px; height: 700px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240,192,64,0.07) 0%, transparent 65%);
+  top: -200px; left: 50%; transform: translateX(-50%);
+  pointer-events: none;
+}
+#landing::after {
+  content: '';
+  position: absolute;
+  width: 400px; height: 400px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56,189,248,0.05) 0%, transparent 65%);
+  bottom: -100px; right: -100px;
+  pointer-events: none;
+}
+ 
+.landing-inner {
+  max-width: 560px;
+  width: 100%;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+}
+ 
+.game-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+ 
+.logo-icon {
+  font-size: 4rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 30px rgba(240,192,64,0.4));
+}
+ 
+.logo-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 5.5rem;
+  letter-spacing: 4px;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 0 0 60px rgba(240,192,64,0.25);
+}
+ 
+.logo-sub {
+  font-size: 0.9rem;
+  color: var(--muted2);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+ 
+.step-cards {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+ 
+.step-card {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 1rem 0.75rem;
+  text-align: center;
+}
+ 
+.step-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+ 
+.step-card p {
+  font-size: 0.75rem;
+  color: var(--muted2);
+  line-height: 1.4;
+}
+ 
+.btn-start-big {
+  width: 100%;
+  padding: 1.1rem;
+  background: var(--gold);
+  color: #0a0c10;
+  border: none;
+  border-radius: var(--r);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+  box-shadow: 0 4px 30px rgba(240,192,64,0.25);
+}
+.btn-start-big:hover { opacity: 0.92; transform: translateY(-1px); }
+.btn-start-big:active { transform: scale(0.98); }
+ 
+/* ─── SETUP ─────────────────────────────── */
+#setup {
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--bg);
+}
+ 
+.setup-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+ 
+.setup-topbar .logo-small {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.6rem;
+  letter-spacing: 2px;
+  color: var(--gold);
+}
+ 
+.setup-steps {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.setup-steps .step { padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); }
+.setup-steps .step.active { background: var(--gold); color: #0a0c10; border-color: var(--gold); font-weight: 600; }
+.setup-steps .step.done { border-color: var(--green); color: var(--green); }
+.setup-steps .sep { color: var(--muted); }
+ 
+.setup-body {
+  flex: 1;
+  display: flex;
+  gap: 0;
+  overflow: hidden;
+}
+ 
+/* Step panels */
+.setup-panel {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  padding: 2rem;
+  gap: 1.5rem;
+  overflow-y: auto;
+}
+.setup-panel.active { display: flex; }
+ 
+.panel-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  letter-spacing: 1px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.panel-title span { font-size: 1.6rem; }
+ 
+.panel-desc {
+  font-size: 0.88rem;
+  color: var(--muted2);
+  line-height: 1.6;
+  margin-top: -0.75rem;
+}
+ 
+/* Drop zones */
+.drop-zone {
+  border: 2px dashed var(--border2);
+  border-radius: var(--rl);
+  padding: 3rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  background: var(--surface);
+}
+.drop-zone:hover, .drop-zone.over {
+  border-color: var(--gold);
+  background: rgba(240,192,64,0.04);
+}
+.drop-zone input[type=file] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.dz-icon { font-size: 2.5rem; margin-bottom: 8px; }
+.dz-title { font-weight: 600; font-size: 1rem; margin-bottom: 4px; }
+.dz-sub { font-size: 0.82rem; color: var(--muted2); }
+.dz-sub strong { color: var(--gold); }
+ 
+/* Map preview area */
+.map-preview-wrap {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--rl);
+  overflow: hidden;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+ 
+#map-preview-img {
+  max-width: 100%;
+  max-height: 400px;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+ 
+.map-preview-wrap.hidden { display: none; }
+ 
+/* Photos section */
+.photos-grid-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+ 
+.photos-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.photos-count { font-size: 0.82rem; color: var(--muted2); }
+ 
+.photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+ 
+.photo-thumb {
+  background: var(--surface2);
+  border: 2px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+  position: relative;
+  aspect-ratio: 4/3;
+}
+.photo-thumb:hover { border-color: var(--border2); transform: scale(1.02); }
+.photo-thumb.pinned { border-color: var(--green); }
+.photo-thumb.active { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(240,192,64,0.2); }
+ 
+.photo-thumb img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+ 
+.photo-thumb .pin-badge {
+  position: absolute;
+  bottom: 4px; right: 4px;
+  background: var(--green);
+  color: #0a0c10;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 4px;
+  display: none;
+}
+.photo-thumb.pinned .pin-badge { display: block; }
+ 
+.photo-thumb .remove-btn {
+  position: absolute;
+  top: 3px; right: 3px;
+  background: rgba(0,0,0,0.7);
+  border: none;
+  color: var(--muted2);
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  font-size: 0.65rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: color 0.15s, background 0.15s;
+  line-height: 1;
+}
+.photo-thumb .remove-btn:hover { background: var(--red); color: white; }
+ 
+/* Pinning panel */
+.pin-panel {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--rl);
+  padding: 1rem;
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.pin-panel.hidden { display: none; }
+ 
+.pin-preview {
+  width: 90px; height: 70px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 2px solid var(--border2);
+  flex-shrink: 0;
+}
+ 
+.pin-info { flex: 1; min-width: 0; }
+.pin-filename { font-size: 0.75rem; color: var(--muted2); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pin-instruction { font-size: 0.85rem; color: var(--gold); font-weight: 500; }
+.pin-coords { font-size: 0.75rem; color: var(--muted2); margin-top: 4px; font-family: monospace; }
+ 
+/* Pin dot on map */
+.map-pin-dot {
+  position: absolute;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #0a0c10;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 8px rgba(240,192,64,0.5);
+  z-index: 5;
+}
+.map-pin-dot.current {
+  background: var(--cyan);
+  box-shadow: 0 0 12px rgba(56,189,248,0.6);
+  width: 16px; height: 16px;
+  border: 2px solid white;
+}
+.map-pin-dot .pin-label {
+  position: absolute;
+  top: -22px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10,12,16,0.9);
+  border: 1px solid var(--border2);
+  font-size: 0.6rem;
+  padding: 2px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+  color: var(--text);
+  pointer-events: none;
+}
+ 
+/* Navigation buttons */
+.setup-nav {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+ 
+.btn { padding: 0.7rem 1.5rem; border-radius: var(--r); font-family: 'Outfit', sans-serif; font-size: 0.9rem; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; }
+.btn-ghost { background: transparent; border: 1px solid var(--border2); color: var(--muted2); }
+.btn-ghost:hover { color: var(--text); border-color: var(--muted2); }
+.btn-primary { background: var(--gold); color: #0a0c10; font-weight: 600; }
+.btn-primary:hover { opacity: 0.9; }
+.btn-primary:disabled { opacity: 0.3; cursor: not-allowed; }
+.btn-danger { background: transparent; border: 1px solid var(--border); color: var(--muted2); font-size: 0.8rem; padding: 0.5rem 1rem; }
+.btn-danger:hover { border-color: var(--red); color: var(--red); }
+ 
+/* ─── GAME ─────────────────────────────── */
+#game {
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+ 
+.game-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1.25rem;
+  background: rgba(10,12,16,0.95);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 100;
+  gap: 1rem;
+}
+ 
+.game-logo-sm {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 2px;
+  color: var(--gold);
+}
+ 
+.round-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+ 
+.round-tag {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted2);
+}
+ 
+.score-tag {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 1px;
+  color: var(--gold);
+  min-width: 80px;
+  text-align: center;
+}
+ 
+.game-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  overflow: hidden;
+}
+ 
+/* Photo pane */
+.photo-pane {
+  position: relative;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+ 
+#game-photo {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+}
+ 
+/* Map pane */
+.map-pane {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+ 
+.map-pane-header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+ 
+.map-pane-title {
+  font-size: 0.75rem;
+  color: var(--muted2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+ 
+.map-pane-hint {
+  font-size: 0.8rem;
+  color: var(--text);
+}
+ 
+.game-map-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+}
+ 
+#game-map-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+ 
+.guess-pin {
+  position: absolute;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--cyan);
+  border: 3px solid white;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 16px rgba(56,189,248,0.6);
+  z-index: 10;
+  display: none;
+}
+ 
+.map-pane-footer {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+ 
+.btn-guess {
+  width: 100%;
+  padding: 0.8rem;
+  background: var(--gold);
+  color: #0a0c10;
+  border: none;
+  border-radius: var(--r);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  box-shadow: 0 3px 20px rgba(240,192,64,0.25);
+}
+.btn-guess:hover { opacity: 0.9; }
+.btn-guess:active { transform: scale(0.98); }
+.btn-guess:disabled { opacity: 0.3; cursor: not-allowed; }
+ 
+/* ─── RESULT ─────────────────────────────── */
+#result {
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+ 
+.result-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+ 
+.result-topbar .logo-sm {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+ 
+.result-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  overflow: hidden;
+}
+ 
+/* Result map */
+.result-map-pane {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+ 
+#result-map-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+ 
+.result-map-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+ 
+#result-svg {
+  width: 100%; height: 100%;
+}
+ 
+/* Result info panel */
+.result-info-pane {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  gap: 1.25rem;
+  overflow-y: auto;
+}
+ 
+.result-photo-sm {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: var(--r);
+  border: 2px solid var(--border2);
+}
+ 
+.result-score-display {
+  text-align: center;
+  padding: 1.25rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--rl);
+}
+ 
+.result-pts {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 4rem;
+  line-height: 1;
+}
+.result-pts.great { color: var(--green); }
+.result-pts.ok { color: var(--gold); }
+.result-pts.bad { color: var(--red); }
+ 
+.result-pts-label {
+  font-size: 0.75rem;
+  color: var(--muted2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+ 
+.result-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+ 
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--surface2);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+.stat-row .label { color: var(--muted2); }
+.stat-row .value { font-weight: 600; }
+ 
+.score-bar-wrap {
+  background: var(--surface3);
+  border-radius: 99px;
+  height: 6px;
+  overflow: hidden;
+}
+.score-bar {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--gold);
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+}
+ 
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+ 
+.btn-next-round {
+  padding: 0.85rem;
+  background: var(--gold);
+  color: #0a0c10;
+  border: none;
+  border-radius: var(--r);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.btn-next-round:hover { opacity: 0.9; }
+ 
+/* Legend */
+.result-legend {
+  display: flex;
+  gap: 12px;
+  font-size: 0.75rem;
+  color: var(--muted2);
+  flex-wrap: wrap;
+}
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  flex-shrink: 0;
+}
+ 
+/* ─── FINAL ─────────────────────────────── */
+#final {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  gap: 1.5rem;
+  text-align: center;
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+ 
+#final::before {
+  content: '';
+  position: absolute;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240,192,64,0.06) 0%, transparent 65%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+ 
+.final-trophy { font-size: 5rem; line-height: 1; filter: drop-shadow(0 0 30px rgba(240,192,64,0.4)); }
+ 
+.final-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 4rem;
+  letter-spacing: 3px;
+  color: var(--gold);
+  line-height: 1;
+}
+ 
+.final-total {
+  font-size: 1rem;
+  color: var(--muted2);
+}
+.final-total strong {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  color: var(--text);
+  letter-spacing: 1px;
+}
+ 
+.final-rounds {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+ 
+.final-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+ 
+.final-row img {
+  width: 50px; height: 38px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+ 
+.final-row-info { flex: 1; min-width: 0; }
+.final-row-name { font-size: 0.78rem; color: var(--muted2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.final-row-dist { font-size: 0.75rem; color: var(--muted); }
+ 
+.final-row-pts {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  letter-spacing: 1px;
+  min-width: 52px;
+  text-align: right;
+}
+.final-row-pts.great { color: var(--green); }
+.final-row-pts.ok { color: var(--gold); }
+.final-row-pts.bad { color: var(--red); }
+ 
+.rank-badge {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem;
+  padding: 6px 16px;
+  border-radius: 99px;
+  letter-spacing: 2px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--muted2);
+}
+ 
+.rank-badge.S { background: rgba(240,192,64,0.15); border-color: var(--gold); color: var(--gold); }
+.rank-badge.A { background: rgba(74,222,128,0.12); border-color: var(--green); color: var(--green); }
+.rank-badge.B { background: rgba(56,189,248,0.1); border-color: var(--cyan); color: var(--cyan); }
+.rank-badge.C { background: rgba(248,113,113,0.1); border-color: var(--red); color: var(--red); }
+ 
+.final-btns { display: flex; gap: 10px; }
+ 
+/* ─── MISC ─────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 99px; }
+ 
+.hidden { display: none !important; }
+ 
+@keyframes pop-in {
+  0% { transform: scale(0.85) translate(-50%,-50%); opacity: 0; }
+  100% { transform: scale(1) translate(-50%,-50%); opacity: 1; }
+}
+</style>
+</head>
+<body>
+ 
+<!-- ══════════════════ LANDING ══════════════════ -->
+<div id="landing" class="screen active">
+  <div class="landing-inner">
+    <div class="game-logo">
+      <div class="logo-icon">🗺️</div>
+      <div class="logo-title">GeoPhoto</div>
+      <div class="logo-sub">Custom Map Edition</div>
+    </div>
+ 
+    <div class="step-cards">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <p>Upload your custom map image</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <p>Add photos & pin their locations</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <p>Play & score based on accuracy</p>
+      </div>
+    </div>
+ 
+    <button class="btn-start-big" onclick="goTo('setup')">SET UP YOUR GAME →</button>
+  </div>
+</div>
+ 
+<!-- ══════════════════ SETUP ══════════════════ -->
+<div id="setup" class="screen">
+  <div style="display:flex;flex-direction:column;width:100%;min-height:100vh;">
+    <div class="setup-topbar">
+      <div class="logo-small">GeoPhoto</div>
+      <div class="setup-steps">
+        <span class="step active" id="step-badge-1">1 Map</span>
+        <span class="sep">›</span>
+        <span class="step" id="step-badge-2">2 Photos</span>
+        <span class="sep">›</span>
+        <span class="step" id="step-badge-3">3 Pin</span>
+      </div>
+      <button class="btn btn-ghost" onclick="goTo('landing')" style="font-size:0.8rem;padding:0.4rem 0.8rem;">← Back</button>
+    </div>
+ 
+    <div class="setup-body">
+ 
+      <!-- STEP 1: Upload Map -->
+      <div class="setup-panel active" id="panel-1">
+        <div>
+          <div class="panel-title"><span>🗺️</span> Upload Your Map</div>
+          <p class="panel-desc">This is the map players will click on to make their guesses. It can be anything — a city map, a floor plan, a fantasy world, a campus — as long as it's an image.</p>
+        </div>
+ 
+        <div class="drop-zone" id="map-drop" ondragover="dz(event,'map-drop')" ondragleave="dzl('map-drop')" ondrop="dropMap(event)">
+          <input type="file" accept="image/*" onchange="loadMap(this.files[0])">
+          <div class="dz-icon">🏔️</div>
+          <div class="dz-title">Drop your map here</div>
+          <div class="dz-sub">or <strong>click to browse</strong> — JPG, PNG, WebP</div>
+        </div>
+ 
+        <div class="map-preview-wrap hidden" id="map-preview-wrap">
+          <img id="map-preview-img" src="" alt="Map preview">
+        </div>
+ 
+        <div class="setup-nav">
+          <button class="btn btn-primary" id="step1-next" disabled onclick="gotoStep(2)">Next: Add Photos →</button>
+        </div>
+      </div>
+ 
+      <!-- STEP 2: Upload Photos -->
+      <div class="setup-panel" id="panel-2">
+        <div>
+          <div class="panel-title"><span>📸</span> Add Your Photos</div>
+          <p class="panel-desc">Upload the photos players will try to locate. Add as many as you like — you'll pin each one on the map in the next step. Need at least 2 to start a game.</p>
+        </div>
+ 
+        <div class="drop-zone" id="photo-drop" ondragover="dz(event,'photo-drop')" ondragleave="dzl('photo-drop')" ondrop="dropPhotos(event)">
+          <input type="file" accept="image/*" multiple onchange="loadPhotos(this.files)">
+          <div class="dz-icon">📷</div>
+          <div class="dz-title">Drop photos here</div>
+          <div class="dz-sub">or <strong>click to browse</strong> — multiple files OK</div>
+        </div>
+ 
+        <div class="photos-grid-wrap" id="photos-grid-wrap">
+          <div class="photos-toolbar">
+            <span class="photos-count" id="photos-count">0 photos added</span>
+            <button class="btn btn-danger hidden" id="clear-photos-btn" onclick="clearPhotos()">Clear all</button>
+          </div>
+          <div class="photos-grid" id="photos-grid"></div>
+        </div>
+ 
+        <div class="setup-nav">
+          <button class="btn btn-ghost" onclick="gotoStep(1)">← Back</button>
+          <button class="btn btn-primary" id="step2-next" disabled onclick="gotoStep(3)">Next: Pin Locations →</button>
+        </div>
+      </div>
+ 
+      <!-- STEP 3: Pin Locations -->
+      <div class="setup-panel" id="panel-3">
+        <div>
+          <div class="panel-title"><span>📍</span> Pin Locations</div>
+          <p class="panel-desc">Select a photo below, then click on the map where that photo was taken. Repeat for each photo. Pinned photos show a green badge.</p>
+        </div>
+ 
+        <!-- Selected photo info -->
+        <div class="pin-panel hidden" id="pin-panel">
+          <img class="pin-preview" id="pin-preview-img" src="" alt="">
+          <div class="pin-info">
+            <div class="pin-filename" id="pin-filename"></div>
+            <div class="pin-instruction">👆 Click on the map to place this pin</div>
+            <div class="pin-coords" id="pin-coords"></div>
+          </div>
+        </div>
+ 
+        <!-- Pinning map -->
+        <div class="map-preview-wrap" id="pin-map-wrap" style="cursor:crosshair;">
+          <img id="pin-map-img" src="" alt="Map" style="max-width:100%;max-height:440px;display:block;user-select:none;-webkit-user-drag:none;">
+          <div id="pin-dots-container" style="position:absolute;inset:0;pointer-events:none;"></div>
+        </div>
+ 
+        <!-- Thumbnails -->
+        <div>
+          <div class="photos-toolbar" style="margin-bottom:8px;">
+            <span class="photos-count" id="pin-progress">0 of 0 pinned</span>
+          </div>
+          <div class="photos-grid" id="pin-thumbnails"></div>
+        </div>
+ 
+        <div class="setup-nav">
+          <button class="btn btn-ghost" onclick="gotoStep(2)">← Back</button>
+          <button class="btn btn-primary" id="step3-start" disabled onclick="startGame()">🎮 Start Game!</button>
+        </div>
+      </div>
+ 
+    </div>
+  </div>
+</div>
+ 
+<!-- ══════════════════ GAME ══════════════════ -->
+<div id="game" class="screen">
+  <div class="game-topbar">
+    <div class="game-logo-sm">GeoPhoto</div>
+    <div class="round-info">
+      <span class="round-tag" id="round-tag">Round 1 of 5</span>
+      <span class="score-tag" id="score-tag">0 PTS</span>
+    </div>
+    <button class="btn btn-ghost" style="font-size:0.8rem;padding:0.4rem 0.8rem;" onclick="quitGame()">Quit</button>
+  </div>
+  <div class="game-body">
+    <!-- Photo -->
+    <div class="photo-pane">
+      <img id="game-photo" src="" alt="Where was this taken?">
+    </div>
+    <!-- Map -->
+    <div class="map-pane">
+      <div class="map-pane-header">
+        <div class="map-pane-title">Your Map</div>
+        <div class="map-pane-hint" id="map-hint">Click to place your guess</div>
+      </div>
+      <div class="game-map-wrap" id="game-map-wrap" onclick="placeGuess(event)">
+        <img id="game-map-img" src="" alt="Map" draggable="false">
+        <div class="guess-pin" id="guess-pin"></div>
+      </div>
+      <div class="map-pane-footer">
+        <button class="btn-guess" id="guess-btn" disabled onclick="submitGuess()">CONFIRM GUESS</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══════════════════ RESULT ══════════════════ -->
+<div id="result" class="screen">
+  <div class="result-topbar">
+    <div class="logo-sm">GeoPhoto</div>
+    <span class="round-tag" id="result-round-tag">Round 1</span>
+    <button class="btn btn-ghost" style="font-size:0.8rem;padding:0.4rem 0.8rem;" onclick="quitGame()">Quit</button>
+  </div>
+  <div class="result-body">
+    <!-- Result map with lines -->
+    <div class="result-map-pane">
+      <img id="result-map-img" src="" alt="Result map" style="width:100%;height:100%;object-fit:contain;">
+      <div class="result-map-overlay">
+        <svg id="result-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+    <!-- Info panel -->
+    <div class="result-info-pane">
+      <img id="result-photo-sm" class="result-photo-sm" src="" alt="">
+ 
+      <div class="result-score-display">
+        <div class="result-pts" id="result-pts">0</div>
+        <div class="result-pts-label">points this round</div>
+        <div class="score-bar-wrap" style="margin-top:10px;">
+          <div class="score-bar" id="result-score-bar" style="width:0%"></div>
+        </div>
+      </div>
+ 
+      <div class="result-legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#38bdf8;"></span>Your guess</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#4ade80;"></span>Actual location</span>
+      </div>
+ 
+      <div class="result-stats" id="result-stats"></div>
+ 
+      <div class="result-actions">
+        <button class="btn-next-round" id="next-round-btn" onclick="nextRound()">NEXT ROUND →</button>
+        <button class="btn btn-ghost" style="text-align:center;" onclick="quitGame()">Quit game</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══════════════════ FINAL ══════════════════ -->
+<div id="final" class="screen">
+  <div class="final-trophy">🏆</div>
+  <div class="final-title">GAME OVER</div>
+  <div class="final-total">Total Score: <strong id="final-total-pts">0</strong></div>
+  <div class="rank-badge" id="rank-badge">B RANK</div>
+  <div class="final-rounds" id="final-rounds"></div>
+  <div class="final-btns">
+    <button class="btn btn-primary" onclick="playAgain()">Play Again</button>
+    <button class="btn btn-ghost" onclick="goTo('setup');gotoStep(1)">Change Setup</button>
+  </div>
+</div>
+ 
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let mapSrc = null;
+let photos = [];          // { id, name, src, px, py }  px/py = 0–1 fractions on map
+let currentStep = 1;
+let selectedPhotoId = null;
+ 
+let gameOrder = [];
+let currentRound = 0;
+let totalScore = 0;
+let roundResults = [];
+let currentGuess = null;  // { px, py }
+ 
+const MAX_SCORE = 5000;
+ 
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+}
+ 
+function gotoStep(n) {
+  currentStep = n;
+  [1,2,3].forEach(i => {
+    document.getElementById(`panel-${i}`).classList.toggle('active', i === n);
+    const badge = document.getElementById(`step-badge-${i}`);
+    badge.classList.remove('active','done');
+    if (i < n) badge.classList.add('done');
+    else if (i === n) badge.classList.add('active');
+  });
+  if (n === 3) rebuildPinMap();
+}
+ 
+// ═══════════════════════════════════════════
+// DRAG-DROP HELPERS
+// ═══════════════════════════════════════════
+function dz(e, id) { e.preventDefault(); document.getElementById(id).classList.add('over'); }
+function dzl(id) { document.getElementById(id).classList.remove('over'); }
+function dropMap(e) { e.preventDefault(); dzl('map-drop'); if (e.dataTransfer.files[0]) loadMap(e.dataTransfer.files[0]); }
+function dropPhotos(e) { e.preventDefault(); dzl('photo-drop'); loadPhotos(e.dataTransfer.files); }
+ 
+// ═══════════════════════════════════════════
+// STEP 1 — MAP
+// ═══════════════════════════════════════════
+function loadMap(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    mapSrc = e.target.result;
+    const wrap = document.getElementById('map-preview-wrap');
+    const img = document.getElementById('map-preview-img');
+    img.src = mapSrc;
+    wrap.classList.remove('hidden');
+    document.getElementById('step1-next').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+ 
+// ═══════════════════════════════════════════
+// STEP 2 — PHOTOS
+// ═══════════════════════════════════════════
+function loadPhotos(files) {
+  Array.from(files).forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const id = `p_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      photos.push({ id, name: file.name, src: e.target.result, px: null, py: null });
+      renderPhotoGrid();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+ 
+function renderPhotoGrid() {
+  const grid = document.getElementById('photos-grid');
+  grid.innerHTML = '';
+  photos.forEach(p => {
+    const el = document.createElement('div');
+    el.className = `photo-thumb${p.px !== null ? ' pinned' : ''}`;
+    el.id = `thumb-${p.id}`;
+    el.innerHTML = `
+      <img src="${p.src}" alt="${p.name}">
+      <span class="pin-badge">PINNED</span>
+      <button class="remove-btn" onclick="removePhoto('${p.id}',event)">✕</button>`;
+    grid.appendChild(el);
+  });
+  document.getElementById('photos-count').textContent = `${photos.length} photo${photos.length !== 1 ? 's' : ''} added`;
+  document.getElementById('clear-photos-btn').classList.toggle('hidden', photos.length === 0);
+  document.getElementById('step2-next').disabled = photos.length < 2;
+}
+ 
+function removePhoto(id, e) {
+  e.stopPropagation();
+  photos = photos.filter(p => p.id !== id);
+  renderPhotoGrid();
+}
+ 
+function clearPhotos() {
+  photos = [];
+  renderPhotoGrid();
+}
+ 
+// ═══════════════════════════════════════════
+// STEP 3 — PIN LOCATIONS
+// ═══════════════════════════════════════════
+function rebuildPinMap() {
+  const img = document.getElementById('pin-map-img');
+  img.src = mapSrc;
+  img.onclick = onPinMapClick;
+  renderPinThumbnails();
+  renderPinDots();
+  updatePinProgress();
+}
+ 
+function renderPinThumbnails() {
+  const grid = document.getElementById('pin-thumbnails');
+  grid.innerHTML = '';
+  photos.forEach(p => {
+    const el = document.createElement('div');
+    el.className = `photo-thumb${p.px !== null ? ' pinned' : ''}${selectedPhotoId === p.id ? ' active' : ''}`;
+    el.id = `pinthumb-${p.id}`;
+    el.innerHTML = `
+      <img src="${p.src}" alt="${p.name}">
+      <span class="pin-badge">✓</span>`;
+    el.onclick = () => selectPhotoForPinning(p.id);
+    grid.appendChild(el);
+  });
+}
+ 
+function selectPhotoForPinning(id) {
+  selectedPhotoId = id;
+  renderPinThumbnails();
+  const p = photos.find(x => x.id === id);
+  if (!p) return;
+  const panel = document.getElementById('pin-panel');
+  panel.classList.remove('hidden');
+  document.getElementById('pin-preview-img').src = p.src;
+  document.getElementById('pin-filename').textContent = p.name;
+  updatePinCoordDisplay(p);
+}
+ 
+function updatePinCoordDisplay(p) {
+  const el = document.getElementById('pin-coords');
+  if (p.px !== null) {
+    el.textContent = `Pinned at (${(p.px * 100).toFixed(1)}%, ${(p.py * 100).toFixed(1)}%)`;
+  } else {
+    el.textContent = 'Not yet pinned';
+  }
+}
+ 
+function onPinMapClick(e) {
+  if (!selectedPhotoId) return;
+  const img = document.getElementById('pin-map-img');
+  const rect = img.getBoundingClientRect();
+  const px = (e.clientX - rect.left) / rect.width;
+  const py = (e.clientY - rect.top) / rect.height;
+  const p = photos.find(x => x.id === selectedPhotoId);
+  if (!p) return;
+  p.px = Math.max(0, Math.min(1, px));
+  p.py = Math.max(0, Math.min(1, py));
+  updatePinCoordDisplay(p);
+  renderPinDots();
+  renderPinThumbnails();
+  updatePinProgress();
+  // auto-advance to next unpinned
+  const next = photos.find(x => x.id !== selectedPhotoId && x.px === null);
+  if (next) selectPhotoForPinning(next.id);
+}
+ 
+function renderPinDots() {
+  const container = document.getElementById('pin-dots-container');
+  container.innerHTML = '';
+  const img = document.getElementById('pin-map-img');
+  const rect = img.getBoundingClientRect();
+  const wrap = document.getElementById('pin-map-wrap').getBoundingClientRect();
+ 
+  photos.forEach(p => {
+    if (p.px === null) return;
+    const imgX = img.offsetLeft + p.px * img.offsetWidth;
+    const imgY = img.offsetTop + p.py * img.offsetHeight;
+    const dot = document.createElement('div');
+    dot.className = `map-pin-dot${p.id === selectedPhotoId ? ' current' : ''}`;
+    dot.style.left = imgX + 'px';
+    dot.style.top = imgY + 'px';
+    const label = document.createElement('div');
+    label.className = 'pin-label';
+    label.textContent = truncate(p.name, 14);
+    dot.appendChild(label);
+    container.appendChild(dot);
+  });
+}
+ 
+// Re-render dots after layout changes
+window.addEventListener('resize', () => { if (currentStep === 3) renderPinDots(); });
+ 
+function updatePinProgress() {
+  const pinned = photos.filter(p => p.px !== null).length;
+  document.getElementById('pin-progress').textContent = `${pinned} of ${photos.length} pinned`;
+  document.getElementById('step3-start').disabled = pinned < 2;
+}
+ 
+// ═══════════════════════════════════════════
+// GAME
+// ═══════════════════════════════════════════
+function startGame() {
+  const valid = photos.filter(p => p.px !== null);
+  gameOrder = shuffle([...valid]);
+  currentRound = 0;
+  totalScore = 0;
+  roundResults = [];
+  currentGuess = null;
+  goTo('game');
+  loadRound();
+}
+ 
+function loadRound() {
+  const p = gameOrder[currentRound];
+  document.getElementById('game-photo').src = p.src;
+  document.getElementById('round-tag').textContent = `Round ${currentRound + 1} of ${gameOrder.length}`;
+  document.getElementById('score-tag').textContent = `${totalScore.toLocaleString()} PTS`;
+  document.getElementById('game-map-img').src = mapSrc;
+  document.getElementById('map-hint').textContent = 'Click to place your guess';
+ 
+  // reset guess
+  currentGuess = null;
+  const pin = document.getElementById('guess-pin');
+  pin.style.display = 'none';
+  document.getElementById('guess-btn').disabled = true;
+}
+ 
+function placeGuess(e) {
+  const wrap = document.getElementById('game-map-wrap');
+  const img = document.getElementById('game-map-img');
+  const imgRect = img.getBoundingClientRect();
+  const wrapRect = wrap.getBoundingClientRect();
+ 
+  // Make sure click is within the image bounds
+  if (e.clientX < imgRect.left || e.clientX > imgRect.right ||
+      e.clientY < imgRect.top || e.clientY > imgRect.bottom) return;
+ 
+  const px = (e.clientX - imgRect.left) / imgRect.width;
+  const py = (e.clientY - imgRect.top) / imgRect.height;
+  currentGuess = { px: Math.max(0,Math.min(1,px)), py: Math.max(0,Math.min(1,py)) };
+ 
+  const pin = document.getElementById('guess-pin');
+  pin.style.left = (imgRect.left - wrapRect.left + px * imgRect.width) + 'px';
+  pin.style.top  = (imgRect.top  - wrapRect.top  + py * imgRect.height) + 'px';
+  pin.style.display = 'block';
+  document.getElementById('guess-btn').disabled = false;
+  document.getElementById('map-hint').textContent = 'Click elsewhere to adjust — or confirm!';
+}
+ 
+function submitGuess() {
+  if (!currentGuess) return;
+  const p = gameOrder[currentRound];
+  const dx = (currentGuess.px - p.px);
+  const dy = (currentGuess.py - p.py);
+  const dist = Math.sqrt(dx*dx + dy*dy); // 0–√2 fraction of map diagonal
+  const pts = calcScore(dist);
+  totalScore += pts;
+ 
+  roundResults.push({ photo: p, guess: {...currentGuess}, dist, pts });
+  showResult(p, currentGuess, pts, dist);
+}
+ 
+function calcScore(dist) {
+  // dist is fraction of map diagonal (0 = perfect, √2 ≈ 1.414 = max off)
+  // Normalize to 0–1 range for scoring
+  const normalized = Math.min(dist / 0.8, 1); // 0.8 diagonal = 0 pts
+  const raw = MAX_SCORE * Math.pow(1 - normalized, 2.5);
+  return Math.max(0, Math.round(raw));
+}
+ 
+// ═══════════════════════════════════════════
+// RESULT
+// ═══════════════════════════════════════════
+function showResult(p, guess, pts, dist) {
+  goTo('result');
+ 
+  document.getElementById('result-round-tag').textContent = `Round ${currentRound + 1} of ${gameOrder.length}`;
+  document.getElementById('result-photo-sm').src = p.src;
+  document.getElementById('result-map-img').src = mapSrc;
+ 
+  const ptsEl = document.getElementById('result-pts');
+  ptsEl.textContent = pts.toLocaleString();
+  ptsEl.className = `result-pts ${pts >= 4000 ? 'great' : pts >= 2000 ? 'ok' : 'bad'}`;
+ 
+  setTimeout(() => {
+    document.getElementById('result-score-bar').style.width = `${(pts / MAX_SCORE * 100).toFixed(1)}%`;
+  }, 100);
+ 
+  const pct = (dist * 100).toFixed(1);
+  const quality = pts >= 4000 ? '🎯 Excellent!' : pts >= 2500 ? '👍 Nice!' : pts >= 1000 ? '😅 Close-ish' : '😬 Far off';
+ 
+  document.getElementById('result-stats').innerHTML = `
+    <div class="stat-row">
+      <span class="label">Distance from target</span>
+      <span class="value">${pct}% of map</span>
+    </div>
+    <div class="stat-row">
+      <span class="label">Accuracy</span>
+      <span class="value">${quality}</span>
+    </div>
+    <div class="stat-row">
+      <span class="label">Round score</span>
+      <span class="value" style="color:var(--gold)">${pts.toLocaleString()} / ${MAX_SCORE.toLocaleString()}</span>
+    </div>
+    <div class="stat-row">
+      <span class="label">Total score</span>
+      <span class="value">${totalScore.toLocaleString()}</span>
+    </div>`;
+ 
+  document.getElementById('next-round-btn').textContent =
+    currentRound + 1 < gameOrder.length ? 'NEXT ROUND →' : 'SEE FINAL SCORE →';
+ 
+  // Draw result map
+  drawResultMap(p, guess);
+}
+ 
+function drawResultMap(p, guess) {
+  const img = document.getElementById('result-map-img');
+  const svg = document.getElementById('result-svg');
+ 
+  function draw() {
+    const r = img.getBoundingClientRect();
+    const pw = r.width, ph = r.height;
+    const ox = r.left - img.parentElement.getBoundingClientRect().left;
+    const oy = r.top - img.parentElement.getBoundingClientRect().top;
+ 
+    const gx = ox + guess.px * pw;
+    const gy = oy + guess.py * ph;
+    const ax = ox + p.px * pw;
+    const ay = oy + p.py * ph;
+ 
+    svg.innerHTML = `
+      <line x1="${gx}" y1="${gy}" x2="${ax}" y2="${ay}"
+        stroke="#f0c040" stroke-width="2" stroke-dasharray="8,5" opacity="0.8"/>
+      <circle cx="${gx}" cy="${gy}" r="10" fill="#38bdf8" stroke="white" stroke-width="2.5"/>
+      <circle cx="${ax}" cy="${ay}" r="10" fill="#4ade80" stroke="white" stroke-width="2.5"/>
+      <circle cx="${gx}" cy="${gy}" r="18" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.35"/>
+      <circle cx="${ax}" cy="${ay}" r="18" fill="none" stroke="#4ade80" stroke-width="1.5" opacity="0.35"/>`;
+  }
+ 
+  if (img.complete) draw();
+  else img.onload = draw;
+  setTimeout(draw, 50);
+}
+ 
+function nextRound() {
+  currentRound++;
+  if (currentRound >= gameOrder.length) {
+    showFinal();
+  } else {
+    goTo('game');
+    loadRound();
+  }
+}
+ 
+// ═══════════════════════════════════════════
+// FINAL
+// ═══════════════════════════════════════════
+function showFinal() {
+  goTo('final');
+  document.getElementById('final-total-pts').textContent = totalScore.toLocaleString();
+ 
+  const avg = totalScore / gameOrder.length;
+  const rank = avg >= 4000 ? 'S' : avg >= 2500 ? 'A' : avg >= 1200 ? 'B' : 'C';
+  const rankText = { S: 'S RANK — LEGENDARY', A: 'A RANK — SHARP EYE', B: 'B RANK — GETTING THERE', C: 'C RANK — KEEP PRACTICING' };
+  const badge = document.getElementById('rank-badge');
+  badge.textContent = rankText[rank];
+  badge.className = `rank-badge ${rank}`;
+ 
+  const list = document.getElementById('final-rounds');
+  list.innerHTML = '';
+  roundResults.forEach((r, i) => {
+    const cls = r.pts >= 4000 ? 'great' : r.pts >= 2000 ? 'ok' : 'bad';
+    const distPct = (r.dist * 100).toFixed(1);
+    list.innerHTML += `
+      <div class="final-row">
+        <img src="${r.photo.src}" alt="">
+        <div class="final-row-info">
+          <div class="final-row-name">Round ${i+1}: ${r.photo.name}</div>
+          <div class="final-row-dist">${distPct}% of map distance</div>
+        </div>
+        <span class="final-row-pts ${cls}">${r.pts.toLocaleString()}</span>
+      </div>`;
+  });
+}
+ 
+function playAgain() {
+  startGame();
+}
+ 
+function quitGame() {
+  goTo('setup');
+  gotoStep(3);
+}
+ 
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+ 
+function truncate(str, n) {
+  return str.length > n ? str.slice(0, n) + '…' : str;
+}
+</script>
+</body>
+</html>
+ 
